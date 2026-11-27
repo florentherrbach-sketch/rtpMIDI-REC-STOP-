@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP8266 rtpMIDI → Pro Tools — Guide d'intégration</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* Hero */
+    .hero {
+      min-height: 60vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 20px;
+      background: radial-gradient(ellipse at 50% 0%, #1a1a2e 0%, #0a0a0f 70%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%);
+      top: -100px; left: 50%;
+      transform: translateX(-50%);
+      animation: pulse 4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.5; }
+      50% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+    }
+
+    .hero h1 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+      animation: fadeUp 0.8s ease both;
+    }
+
+    .hero p {
+      font-size: 1.1rem;
+      color: #9ca3af;
+      max-width: 500px;
+      animation: fadeUp 0.8s ease 0.2s both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Container */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 20px 100px;
+    }
+
+    /* Steps */
+    .step {
+      background: #12121a;
+      border: 1px solid #1e1e2e;
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 24px;
+      position: relative;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .step.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .step:hover {
+      border-color: #4f46e5;
+      box-shadow: 0 0 30px rgba(99,102,241,0.08);
+    }
+
+    .step-number {
+      position: absolute;
+      top: -12px;
+      left: 24px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .step h2 {
+      font-size: 1.3rem;
+      margin-bottom: 12px;
+      color: #f1f5f9;
+    }
+
+    .step p {
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+
+    .step code {
+      background: #1e1e2e;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.9em;
+      color: #a5b4fc;
+    }
+
+    .step pre {
+      background: #0d0d14;
+      border: 1px solid #1e1e2e;
+      border-radius: 10px;
+      padding: 16px 20px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      color: #c4b5fd;
+      margin: 12px 0;
+      line-height: 1.5;
+    }
+
+    .step .tip {
+      background: rgba(99,102,241,0.08);
+      border-left: 3px solid #6366f1;
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      color: #a5b4fc;
+      margin-top: 12px;
+    }
+
+    /* Diagram */
+    .diagram {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+      padding: 20px;
+      background: #0d0d14;
+      border-radius: 12px;
+      border: 1px solid #1e1e2e;
+    }
+
+    .diagram .node {
+      background: #1a1a2e;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      text-align: center;
+      min-width: 90px;
+    }
+
+    .diagram .arrow {
+      color: #6366f1;
+      font-size: 1.2rem;
+      animation: flow 1.5s ease-in-out infinite;
+    }
+
+    @keyframes flow {
+      0%, 100% { opacity: 0.4; transform: translateX(0); }
+      50% { opacity: 1; transform: translateX(4px); }
+    }
+
+    /* LED indicator */
+    .led {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+      animation: blink 2s ease-in-out infinite;
+      margin-right: 6px;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 40px 20px;
+      color: #4b5563;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <h1>ESP8266 → Pro Tools</h1>
+    <p>Guide d'intégration du contrôleur rtpMIDI dans un environnement macOS avec Pro Tools</p>
+  </div>
+
+  <div class="container">
+
+    <div class="step">
+      <span class="step-number">ÉTAPE 1</span>
+      <h2><span class="led"></span> Installer le serveur rtpMIDI</h2>
+      <p>Sur le Mac, installe un serveur rtpMIDI qui permettra à l'ESP de se connecter.</p>
+      <p>Options :</p>
+      <ul style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
+        <li><strong>BlueMIDI</strong> (gratuit, macOS) — recommandé</li>
+        <li><strong>rtpMidi</strong> (open source, compile avec Homebrew)</li>
+      </ul>
+      <div class="tip">💡 BlueMIDI se trouve sur GitHub (MIDI Blue). Une fois installé, il crée un device MIDI virtuel visible dans Pro Tools.</div>
+    </div>
+
+    <div class="step">
+      <span class="step-number">ÉTAPE 2</span>
+      <h2>Connexion de l'ESP8266</h2>
+      <p>Alimente l'ESP8266 (USB 5V). L'écran SSD1306 affiche :</p>
+      <pre>WiFi: OK
+IP: 192.168.1.x
+RSSI: -52 dBm
+rtpMIDI: OK</pre>
+      <p>Le serveur rtpMIDI doit être <strong>déjà lancé</strong> avant l'alimentation de l'ESP. L'ESP se connecte automatiquement.</p>
+    </div>
+
+    <div class="step">
+      <span class="step-number">ÉTAPE 3</span>
+      <h2>Configurer Pro Tools</h2>
+      <p>Dans Pro Tools :</p>
+      <ol style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
+        <li><code>Setup → MIDI → MIDI Devices</code></li>
+        <li>Cocher le device <code>BlueMIDI</code> (ou le nom de ton serveur)</li>
+        <li>Dans <code>Setup → MIDI → MIDI I/O</code>, associer le device à un port d'entrée/sortie</li>
+      </ol>
+      <div class="tip">💡 Le device doit apparaître comme <strong>Input</strong> (Pro Tools → ESP) et <strong>Output</strong> (ESP → Pro Tools) si bidirectionnel.</div>
+    </div>
+
+    <div class="step">
+      <span class="step-number">ÉTAPE 4</span>
+      <h2>Routage des CC</h2>
+      <p>Dans le track d'insert ou le MIDI routing de Pro Tools :</p>
+      <ul style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
+        <li><strong>CC 118</strong> (Rig Control) → déclenche <code>REC</code> sur l'ESP</li>
+        <li><strong>CC 116</strong> (Mixer Select) → déclenche <code>STOP</code> sur l'ESP</li>
+      </ul>
+      <p>Tu peux envoyer ces CC via un contrôleur MIDI, un plugin, ou un script (comme le script Python fourni).</p>
+    </div>
+
+    <div class="step">
+      <span class="step-number">ÉTAPE 5</span>
+      <h2>Architecture globale</h2>
+      <div class="diagram">
+        <div class="node">🎛️<br>Pro Tools</div>
+        <div class="arrow">→</div>
+        <div class="node">🖥️<br>BlueMIDI<br>(serveur rtpMIDI)</div>
+        <div class="arrow">→</div>
+        <div class="node">📡<br>WiFi</div>
+        <div class="arrow">→</div>
+        <div class="node">⚡<br>ESP8266<br>+ SSD1306</div>
+      </div>
+      <p style="text-align:center; margin-top:12px;">Le CC part de Pro Tools, traverse BlueMIDI, est transmis en rtpMIDI via le WiFi, et l'ESP active la sortie physique (D7) pendant 50 ms.</p>
+    </div>
+
+    <div class="step">
+      <span class="step-number">TEST</span>
+      <h2>Vérification</h2>
+      <p>Envoie un CC 118 depuis Pro Tools (ou le script Python) :</p>
+      <pre># Script de test (à lancer sur le Mac)
+# CC 118 → REC (pulse 50ms sur D7)
+# CC 116 → STOP (pulse 50ms sur D7)</pre>
+      <p>L'écran de l'ESP doit afficher <code>REC</code> ou <code>STOP</code> avec le CC reçu à droite, et la sortie D7 doit pulser.</p>
+      <div class="tip">⚠️ Si <code>rtpMIDI: ...</code> reste affiché → rebooter l'ESP ou relancer le serveur rtpMIDI.</div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    ESP8266 rtpMIDI Controller — Guide d'intégration macOS / Pro Tools
+  </div>
+
+  <script>
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), i * 100);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.step').forEach(el => observer.observe(el));
+  </script>
+
+</body>
+</html>   
