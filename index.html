@@ -206,17 +206,6 @@
       50% { opacity: 0.3; }
     }
 
-    .screenshot-placeholder {
-      background: #1a1a2e;
-      border: 1px dashed #334155;
-      border-radius: 10px;
-      padding: 24px;
-      text-align: center;
-      color: #64748b;
-      font-size: 0.85rem;
-      margin: 12px 0;
-    }
-
     .footer {
       text-align: center;
       padding: 40px 20px;
@@ -247,9 +236,6 @@
         <li>Renommer la session (ex: <code>ESP Controller</code>)</li>
         <li><strong>Cocher la case</strong> à côté du nom pour activer la session</li>
       </ol>
-      <div class="screenshot-placeholder">
-        📷 Screenshot : fenêtre "Réglages de réseau MIDI" avec une session RTP activée
-      </div>
       <div class="tip">💡 La session crée automatiquement un port MIDI IN et un port MIDI OUT virtuels, visibles par toutes les apps (dont Pro Tools).</div>
     </div>
 
@@ -291,7 +277,7 @@ rtpMIDI: OK</pre>
         <li><strong>CC 118</strong> → déclenche <code>REC</code> sur l'ESP (pulse 50 ms sur D7)</li>
         <li><strong>CC 116</strong> → déclenche <code>STOP</code> sur l'ESP (pulse 50 ms sur D7)</li>
       </ul>
-      <p>Tu peux envoyer ces CC via un contrôleur MIDI, un plugin, ou un script Python local.</p>
+      <p>Tu peux envoyer ces CC via un contrôleur MIDI ou un plugin.</p>
     </div>
 
     <div class="step">
@@ -312,11 +298,8 @@ rtpMIDI: OK</pre>
     <div class="step">
       <span class="step-number">TEST</span>
       <h2>Vérification</h2>
-      <p>Envoie un CC 118 depuis Pro Tools (ou le script Python) :</p>
-      <pre># Script de test (à lancer sur le Mac)
-# CC 118 → REC (pulse 50ms sur D7)
-# CC 116 → STOP (pulse 50ms sur D7)</pre>
-      <p>L'écran de l'ESP doit afficher <code>REC</code> ou <code>STOP</code> avec le CC reçu à droite, et la sortie D7 doit pulser.</p>
+      <p>Envoie un CC 118 depuis Pro Tools :</p>
+      <p>L'écran de l'ESP doit afficher <code>REC</code> ou <code>STOP</code> avec le CC reçu à droite, et la sortie D7 doit pulser pendant 50 ms.</p>
       <div class="tip">⚠️ Si <code>rtpMIDI: ...</code> reste affiché → vérifier que la session est active (case cochée) et que l'ESP est sur le même réseau. Rebooter l'ESP si nécessaire.</div>
     </div>
 
