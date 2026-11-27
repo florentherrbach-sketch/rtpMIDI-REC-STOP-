@@ -15,7 +15,6 @@
       overflow-x: hidden;
     }
 
-    /* Hero */
     .hero {
       min-height: 60vh;
       display: flex;
@@ -57,7 +56,7 @@
     .hero p {
       font-size: 1.1rem;
       color: #9ca3af;
-      max-width: 500px;
+      max-width: 520px;
       animation: fadeUp 0.8s ease 0.2s both;
     }
 
@@ -66,14 +65,12 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Container */
     .container {
       max-width: 720px;
       margin: 0 auto;
       padding: 40px 20px 100px;
     }
 
-    /* Steps */
     .step {
       background: #12121a;
       border: 1px solid #1e1e2e;
@@ -150,7 +147,16 @@
       margin-top: 12px;
     }
 
-    /* Diagram */
+    .step .warn {
+      background: rgba(245,158,11,0.08);
+      border-left: 3px solid #f59e0b;
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      color: #fbbf24;
+      margin-top: 12px;
+    }
+
     .diagram {
       display: flex;
       align-items: center;
@@ -185,7 +191,6 @@
       50% { opacity: 1; transform: translateX(4px); }
     }
 
-    /* LED indicator */
     .led {
       display: inline-block;
       width: 8px; height: 8px;
@@ -201,7 +206,17 @@
       50% { opacity: 0.3; }
     }
 
-    /* Footer */
+    .screenshot-placeholder {
+      background: #1a1a2e;
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      color: #64748b;
+      font-size: 0.85rem;
+      margin: 12px 0;
+    }
+
     .footer {
       text-align: center;
       padding: 40px 20px;
@@ -214,21 +229,28 @@
 
   <div class="hero">
     <h1>ESP8266 → Pro Tools</h1>
-    <p>Guide d'intégration du contrôleur rtpMIDI dans un environnement macOS avec Pro Tools</p>
+    <p>Guide d'intégration du contrôleur rtpMIDI dans un environnement macOS avec Pro Tools — 100% natif, sans logiciel tiers</p>
   </div>
 
   <div class="container">
 
     <div class="step">
       <span class="step-number">ÉTAPE 1</span>
-      <h2><span class="led"></span> Installer le serveur rtpMIDI</h2>
-      <p>Sur le Mac, installe un serveur rtpMIDI qui permettra à l'ESP de se connecter.</p>
-      <p>Options :</p>
-      <ul style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
-        <li><strong>BlueMIDI</strong> (gratuit, macOS) — recommandé</li>
-        <li><strong>rtpMidi</strong> (open source, compile avec Homebrew)</li>
-      </ul>
-      <div class="tip">💡 BlueMIDI se trouve sur GitHub (MIDI Blue). Une fois installé, il crée un device MIDI virtuel visible dans Pro Tools.</div>
+      <h2><span class="led"></span> Activer le serveur rtpMIDI natif macOS</h2>
+      <p>macOS intègre <strong>rtpMIDI nativement</strong> depuis 2006 — aucun logiciel à installer. Tout se configure dans <strong>Configuration audio et MIDI</strong>.</p>
+      <ol style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
+        <li>Spotlight (<code>⌘ + Espace</code>) → taper <code>Configuration audio et MIDI</code> → Entrée</li>
+        <li>Menu <code>Fenêtre → Afficher le studio MIDI</code></li>
+        <li>Cliquer sur l'icône <strong>🌐 Réseau</strong> (globe) dans la barre d'outils</li>
+        <li>Sous <strong>Mes sessions</strong>, cliquer sur <code>+</code></li>
+        <li>Choisir le type <strong>RTP</strong></li>
+        <li>Renommer la session (ex: <code>ESP Controller</code>)</li>
+        <li><strong>Cocher la case</strong> à côté du nom pour activer la session</li>
+      </ol>
+      <div class="screenshot-placeholder">
+        📷 Screenshot : fenêtre "Réglages de réseau MIDI" avec une session RTP activée
+      </div>
+      <div class="tip">💡 La session crée automatiquement un port MIDI IN et un port MIDI OUT virtuels, visibles par toutes les apps (dont Pro Tools).</div>
     </div>
 
     <div class="step">
@@ -239,7 +261,14 @@
 IP: 192.168.1.x
 RSSI: -52 dBm
 rtpMIDI: OK</pre>
-      <p>Le serveur rtpMIDI doit être <strong>déjà lancé</strong> avant l'alimentation de l'ESP. L'ESP se connecte automatiquement.</p>
+      <p>L'ESP se connecte automatiquement à la session RTP via <strong>Bonjour</strong> (detection automatique sur le réseau local).</p>
+      <p>Pour le connecter manuellement :</p>
+      <ol style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
+        <li>Dans la fenêtre <strong>Réglages de réseau MIDI</strong>, l'ESP apparaît sous <strong>Annuaire</strong> (en bas à gauche)</li>
+        <li>Sélectionner l'ESP, cliquer <code>Connecter</code></li>
+        <li>Il apparaît sous <strong>Participants</strong> → c'est bon</li>
+      </ol>
+      <div class="warn">⚠️ L'ESP doit être sur le <strong>même réseau WiFi</strong> que le Mac. La session RTP doit être active AVANT d'alimenter l'ESP.</div>
     </div>
 
     <div class="step">
@@ -248,21 +277,21 @@ rtpMIDI: OK</pre>
       <p>Dans Pro Tools :</p>
       <ol style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
         <li><code>Setup → MIDI → MIDI Devices</code></li>
-        <li>Cocher le device <code>BlueMIDI</code> (ou le nom de ton serveur)</li>
-        <li>Dans <code>Setup → MIDI → MIDI I/O</code>, associer le device à un port d'entrée/sortie</li>
+        <li>Cocher le port <code>ESP Controller</code> (le nom de ta session)</li>
+        <li>Dans <code>Setup → MIDI → MIDI I/O</code>, associer le port à un <strong>Input</strong></li>
       </ol>
-      <div class="tip">💡 Le device doit apparaître comme <strong>Input</strong> (Pro Tools → ESP) et <strong>Output</strong> (ESP → Pro Tools) si bidirectionnel.</div>
+      <div class="tip">💡 Le port apparaît comme un device MIDI standard — Pro Tools le voit exactement comme un clavier USB.</div>
     </div>
 
     <div class="step">
       <span class="step-number">ÉTAPE 4</span>
       <h2>Routage des CC</h2>
-      <p>Dans le track d'insert ou le MIDI routing de Pro Tools :</p>
+      <p>Dans le MIDI routing de Pro Tools :</p>
       <ul style="color:#94a3b8; padding-left:20px; margin-bottom:12px;">
-        <li><strong>CC 118</strong> (Rig Control) → déclenche <code>REC</code> sur l'ESP</li>
-        <li><strong>CC 116</strong> (Mixer Select) → déclenche <code>STOP</code> sur l'ESP</li>
+        <li><strong>CC 118</strong> → déclenche <code>REC</code> sur l'ESP (pulse 50 ms sur D7)</li>
+        <li><strong>CC 116</strong> → déclenche <code>STOP</code> sur l'ESP (pulse 50 ms sur D7)</li>
       </ul>
-      <p>Tu peux envoyer ces CC via un contrôleur MIDI, un plugin, ou un script (comme le script Python fourni).</p>
+      <p>Tu peux envoyer ces CC via un contrôleur MIDI, un plugin, ou un script Python local.</p>
     </div>
 
     <div class="step">
@@ -271,13 +300,13 @@ rtpMIDI: OK</pre>
       <div class="diagram">
         <div class="node">🎛️<br>Pro Tools</div>
         <div class="arrow">→</div>
-        <div class="node">🖥️<br>BlueMIDI<br>(serveur rtpMIDI)</div>
+        <div class="node">🌐<br>Réseau MIDI<br>(natif macOS)</div>
         <div class="arrow">→</div>
-        <div class="node">📡<br>WiFi</div>
+        <div class="node">📡<br>WiFi / Bonjour</div>
         <div class="arrow">→</div>
         <div class="node">⚡<br>ESP8266<br>+ SSD1306</div>
       </div>
-      <p style="text-align:center; margin-top:12px;">Le CC part de Pro Tools, traverse BlueMIDI, est transmis en rtpMIDI via le WiFi, et l'ESP active la sortie physique (D7) pendant 50 ms.</p>
+      <p style="text-align:center; margin-top:12px;">Le CC part de Pro Tools, traverse le driver Réseau MIDI natif, est transmis en rtpMIDI via WiFi, et l'ESP active la sortie physique (D7) pendant 50 ms.</p>
     </div>
 
     <div class="step">
@@ -288,17 +317,16 @@ rtpMIDI: OK</pre>
 # CC 118 → REC (pulse 50ms sur D7)
 # CC 116 → STOP (pulse 50ms sur D7)</pre>
       <p>L'écran de l'ESP doit afficher <code>REC</code> ou <code>STOP</code> avec le CC reçu à droite, et la sortie D7 doit pulser.</p>
-      <div class="tip">⚠️ Si <code>rtpMIDI: ...</code> reste affiché → rebooter l'ESP ou relancer le serveur rtpMIDI.</div>
+      <div class="tip">⚠️ Si <code>rtpMIDI: ...</code> reste affiché → vérifier que la session est active (case cochée) et que l'ESP est sur le même réseau. Rebooter l'ESP si nécessaire.</div>
     </div>
 
   </div>
 
   <div class="footer">
-    ESP8266 rtpMIDI Controller — Guide d'intégration macOS / Pro Tools
+    ESP8266 rtpMIDI Controller — Guide d'intégration macOS / Pro Tools (100% natif)
   </div>
 
   <script>
-    // Scroll reveal
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry, i) => {
         if (entry.isIntersecting) {
